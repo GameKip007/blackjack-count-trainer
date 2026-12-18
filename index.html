@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blackjack Count Trainer</title>
+<meta name="claude:search" content="A blackjack card counting trainer with running count flash drills, deck countdown, true count conversion, basic strategy and Illustrious 18 deviation quizzes, and a practice table with bot players. Supports Hi-Lo, KO, Omega II and Zen and tracks accuracy, speed and level over time. Looks like a green felt casino table with playing cards.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b4535">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:#0b4535;--felt2:#0e5a45;--rail:#06281f;--chip:#e0463c;--ink:light-dark(#10201b,#e9f1ee);--bg:light-dark(#f3f6f4,#0b1512);--panel:light-dark(#fff,#13221d);--line:light-dark(#d7e1dc,#24362f);--mute:light-dark(#5b6b65,#97aaa3);--ok:#1f9d55;--bad:#e0463c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Archivo Black",Inter,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--chip);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+button.pri{background:var(--chip);color:#fff;box-shadow:none;font-weight:700}
+select,textarea{font:inherit;font-size:16px;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+textarea{width:100%;min-height:120px;padding:10px}
+#app{display:flex;flex-direction:column;min-height:100%;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header.top{background:var(--rail);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px}
+header.top h1{font-size:20px;flex:1}
+.pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.12);white-space:nowrap}
+#sync{font-size:12px;opacity:.75}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--rail);padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));gap:4px}
+nav.tabs button{background:none;box-shadow:none;color:#b9d3ca;font-size:12px;font-weight:600;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-current=true]{color:#fff;background:rgba(255,255,255,.1)}
+.felt{background:radial-gradient(120% 90% at 50% 0%,var(--felt2),var(--felt));color:#f2f7f4;padding:16px max(16px,env(safe-area-inset-left));min-height:44vh;display:flex;flex-direction:column;gap:14px}
+.wrap{max-width:900px;width:100%;margin:0 auto}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.seg button{flex:none;background:rgba(255,255,255,.1);color:#e6f1ec;box-shadow:none;font-weight:600;font-size:14px;min-height:40px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--felt)}
+.panel .seg button{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.panel .seg button[aria-pressed=true]{background:var(--felt);color:#fff}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;min-height:240px}
+.cards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:110px;align-items:center}
+.card{width:clamp(64px,19vw,92px);aspect-ratio:5/7;background:#fff;color:#111;border-radius:9px;box-shadow:0 3px 10px rgba(0,0,0,.35);position:relative;font-weight:700;display:grid;place-items:center;font-size:clamp(30px,9vw,44px);line-height:1;user-select:none}
+.card .c{position:absolute;top:5px;left:7px;font-size:clamp(14px,4vw,18px);text-align:center;line-height:1}
+.card.red{color:#c8231b}
+.card.back{background:repeating-linear-gradient(45deg,#b3261e 0 6px,#d23a30 6px 12px);border:4px solid #fff}
+.card.sm{width:clamp(40px,11vw,56px);font-size:clamp(18px,5vw,26px);border-radius:6px}
+.card.sm .c{font-size:11px;top:3px;left:4px}
+.card.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.card.pop{animation:none}}
+.big{font-family:"Archivo Black",Inter,sans-serif;font-size:clamp(40px,12vw,64px);line-height:1}
+.hint{font-size:14px;opacity:.8;max-width:46ch}
+.fb{font-weight:700;min-height:1.5em}
+.fb.ok{color:#7ff0ad}.fb.bad{color:#ffb3ad}
+.panel .fb.ok{color:var(--ok)}.panel .fb.bad{color:var(--bad)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;width:100%;max-width:560px}
+.acts button{min-height:52px;font-weight:700;background:#fff;color:var(--felt);box-shadow:none}
+.acts button.on{outline:3px solid #ffd36e}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:340px}
+.kp button{min-height:54px;font-size:22px;font-weight:700;background:#fff;color:var(--felt);box-shadow:none}
+.kp .ok{background:var(--chip);color:#fff;grid-row:span 2}
+.kpd{font-family:"Archivo Black",Inter,sans-serif;font-size:42px;min-height:52px;letter-spacing:1px}
+main{flex:1}
+.panel{padding:16px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.box h3{font-size:18px;margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lbl{font-size:13px;color:var(--mute)}
+.lvl{display:flex;gap:6px;flex-wrap:wrap}
+.lvl button{min-width:44px;padding:0 8px;background:rgba(255,255,255,.1);box-shadow:none;color:#fff;font-weight:700}
+.lvl button[aria-pressed=true]{background:#fff;color:var(--felt)}
+.lvl button.lock{opacity:.4}
+.tray{width:100%;max-width:360px}
+.tray .bar{height:22px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;position:relative}
+.tray .fill{height:100%;background:repeating-linear-gradient(90deg,#fff 0 3px,#e8e3d6 3px 5px)}
+.tray .ticks{position:absolute;inset:0;display:flex}
+.tray .ticks i{flex:1;border-right:1px solid rgba(0,0,0,.35)}
+.tray .ticks i:last-child{border:0}
+.tray small{display:flex;justify-content:space-between;opacity:.8;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--felt);color:#fff;border-radius:14px;padding:14px}
+.kpi b{display:block;font-family:"Archivo Black",Inter,sans-serif;font-size:30px;line-height:1.1;font-weight:400}
+.kpi span{font-size:13px;opacity:.85}
+.mrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.mrow:first-of-type{border-top:0}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok)}
+.tags{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;text-align:center;font-size:14px}
+.tags div{background:var(--bg);border-radius:6px;padding:4px 0}
+.tags b{display:block}
+.table{display:grid;gap:10px;width:100%;justify-items:center}.table>*{width:100%}
+.dealer{display:flex;flex-direction:column;align-items:center;gap:6px}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;width:100%}
+.seat{background:rgba(0,0,0,.18);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:110px}
+.seat.me{background:rgba(255,255,255,.14);outline:2px solid #ffd36e}
+.seat .nm{font-size:12px;font-weight:600;opacity:.85}
+.seat .hd{display:flex;justify-content:center}
+.seat .hd .card{margin-left:-22px}.seat .hd .card:first-child{margin-left:0}
+.seat .tot{font-size:12px;font-weight:700}
+.dealer .hd{display:flex}.dealer .hd .card{margin-left:-22px}.dealer .hd .card:first-child{margin-left:0}
+.ovl{position:fixed;inset:0;z-index:10;background:rgba(3,20,15,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.ovl .in{background:var(--felt);color:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:380px;text-align:center}
+.chart svg{width:100%;height:200px;display:block}
+.legend{display:flex;gap:14px;font-size:13px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.miss{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="top"><h1>Count Trainer</h1><span id="sync"></span><span class="pill" id="sysPill">Hi-Lo · 6D</span></header>
+<main id="main"><div class="felt"><div class="stage"><p>Loading…</p></div></div></main>
+<nav class="tabs" id="tabs"></nav>
+</div>
+<script>
+{
+/* ---------- data ---------- */
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SUITS=['\u2660\uFE0E','\u2665\uFE0E','\u2666\uFE0E','\u2663\uFE0E'];
+const key=r=>r===0?'A':r>=9?'T':String(r+1);
+const val=r=>r===0?11:r>=9?10:r+1;
+const SYS={
+  hilo:{name:'Hi-Lo',t:{A:-1,2:1,3:1,4:1,5:1,6:1,7:0,8:0,9:0,T:-1},bal:true},
+  ko:{name:'KO',t:{A:-1,2:1,3:1,4:1,5:1,6:1,7:1,8:0,9:0,T:-1},bal:false},
+  omega:{name:'Omega II',t:{A:0,2:1,3:1,4:2,5:2,6:2,7:1,8:0,9:-1,T:-2},bal:true},
+  zen:{name:'Zen Count',t:{A:-1,2:1,3:1,4:2,5:2,6:2,7:1,8:0,9:0,T:-2},bal:true}
+};
+const MODES={flash:'Running count flash',deck:'Deck countdown',tc:'True count',bs:'Basic strategy',dev:'Deviations',tblc:'Table: count checks',tblp:'Table: playing decisions'};
+const LS='bjct.v1';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const defS=()=>({settings:{sys:'hilo',decks:6,h17:false,das:true,surr:true,round:'floor',updated:0},lv:{flash:1,flashMax:1},deckBest:null,miss:{},days:{}});
+let S=defS();
+try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);S={...defS(),...o,settings:{...defS().settings,...o.settings},lv:{...defS().lv,...o.lv}}}}catch(e){}
+const dirty=new Set();
+function save(docs){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}(docs||[]).forEach(d=>dirty.add(d));flush()}
+function rec(mode,ok,ms,cards){const k=today();const d=S.days[k]||(S.days[k]={});const m=d[mode]||(d[mode]={n:0,ok:0,ms:0});m.n++;if(ok)m.ok++;m.ms+=Math.round(ms||0);if(cards)d.cards=(d.cards||0)+cards;save(['d-'+k])}
+const sys=()=>SYS[S.settings.sys];
+const tag=c=>sys().t[key(c.r)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+/* ---------- sync with claude db (falls back to this device) ---------- */
+let db=null,uid=null,flushT=null,busy=false;
+const syncEl=document.getElementById('sync');
+function setSync(t){syncEl.textContent=t}
+function flush(){if(!db)return;clearTimeout(flushT);flushT=setTimeout(async()=>{if(busy){flush();return}busy=true;try{for(const id of [...dirty]){dirty.delete(id);const path='data/users/'+uid+'/'+id;if(id==='profile')await db.doc(path).set({kind:'profile',settings:S.settings,lv:S.lv,deckBest:S.deckBest,miss:S.miss});else{const k=id.slice(2);if(S.days[k])await db.doc(path).set({kind:'day',date:k,stats:S.days[k]})}}setSync('Synced')}catch(e){setSync('Saved on device')}busy=false},1200)}
+function mergeDay(a,b){const o={...a};for(const m in b){if(m==='cards'){o.cards=Math.max(o.cards||0,b.cards||0);continue}if(!o[m]||(b[m].n>o[m].n))o[m]=b[m]}return o}
+(async()=>{try{if(!window.claude||!window.claude.use){setSync('Saved on device');return}
+  setSync('Connecting…');
+  const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+  if(!d||!u){setSync('Saved on device');return}
+  uid=await u.id();const snap=await d.collection('data/users/'+uid).get();
+  for(const ds of snap.docs){const x=ds.data();if(!x)continue;
+    if(x.kind==='day'&&x.date){const loc=S.days[x.date];S.days[x.date]=loc?mergeDay(loc,x.stats||{}):{...x.stats};if(loc&&JSON.stringify(S.days[x.date])!==JSON.stringify(x.stats))dirty.add('d-'+x.date)}
+    if(x.kind==='profile'){if((x.settings?.updated||0)>(S.settings.updated||0))S.settings={...S.settings,...x.settings};
+      S.lv.flash=Math.max(S.lv.flash,x.lv?.flash||1);S.lv.flashMax=Math.max(S.lv.flashMax,x.lv?.flashMax||1);
+      if(x.deckBest&&(!S.deckBest||x.deckBest<S.deckBest))S.deckBest=x.deckBest;
+      for(const k in x.miss||{})S.miss[k]=Math.max(S.miss[k]||0,x.miss[k])}}
+  const remote=new Set(snap.docs.map(ds=>ds.data()?.kind==='day'?'d-'+ds.data().date:'profile'));
+  if(!snap.metadata||snap.metadata.fromCache===false){for(const k in S.days)if(!remote.has('d-'+k))dirty.add('d-'+k);dirty.add('profile')}
+  db=d;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}setSync('Synced');flush();updPill();if(view==='prog'||view==='setup')render()
+}catch(e){setSync('Saved on device')}})();
+
+/* ---------- helpers ---------- */
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function shoe(n){const a=[];for(let d=0;d<n;d++)for(let s=0;s<4;s++)for(let r=0;r<13;r++)a.push({r,s});return shuffle(a)}
+function cardHTML(c,cls=''){if(!c)return'';if(c.down)return`<div class="card back ${cls}"></div>`;const red=c.s===1||c.s===2;return`<div class="card ${red?'red':''} ${cls}"><span class="c">${RANKS[c.r]}<br>${SUITS[c.s]}</span>${SUITS[c.s]}</div>`}
+function tcOf(rc,decks){const x=rc/decks;const m=S.settings.round;return m==='round'?Math.round(x):m==='trunc'?Math.trunc(x):Math.floor(x)}
+const roundName={floor:'round down',round:'round to nearest',trunc:'truncate toward 0'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let gen=0; // cancels running animations when leaving a view
+const $=id=>document.getElementById(id);
+function cardOfVal(v){if(v===11)return{r:0,s:rnd(4)};if(v===10)return{r:9+rnd(4),s:rnd(4)};return{r:v-1,s:rnd(4)}}
+
+/* ---------- keypad ---------- */
+function keypad(host,label,cb){let v='';host.innerHTML=`<div class="hint">${label}</div><div class="kpd" id="kpd">?</div><div class="kp">${[7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="b" aria-label="Delete">\u232B</button>${[4,5,6].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="ok" class="ok">OK</button>${[1,2,3].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="pm">\u00B1</button><button data-k="0">0</button><button data-k="c">C</button></div>`;
+  const t0=performance.now();const d=host.querySelector('#kpd');
+  const show=()=>d.textContent=v===''?'?':v==='-'?'\u2212':v.replace('-','\u2212');
+  host.querySelector('.kp').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;
+    if(k==='ok'){if(v===''||v==='-')return;cb(parseInt(v,10),performance.now()-t0);return}
+    if(k==='b')v=v.slice(0,-1);else if(k==='c')v='';else if(k==='pm')v=v.startsWith('-')?v.slice(1):'-'+v;else if(v.replace('-','').length<3)v=(v==='0'?'':v==='-0'?'-':v)+k;show()};
+  keyHandler=e=>{if(/^[0-9-]$|^Backspace$|^Enter$/.test(e.key))e.preventDefault();if(/^[0-9]$/.test(e.key))v+=e.key;else if(e.key==='-')v=v.startsWith('-')?v.slice(1):'-'+v;else if(e.key==='Backspace')v=v.slice(0,-1);else if(e.key==='Enter'){if(v!==''&&v!=='-')cb(parseInt(v,10),performance.now()-t0);return}else return;show()}}
+let keyHandler=null;
+addEventListener('keydown',e=>{if(keyHandler&&!e.target.closest('textarea,select'))keyHandler(e)});
+const fmt=n=>n>0?'+'+n:n<0?'\u2212'+(-n):'0';
+
+/* ---------- strategy tables (multi-deck) ---------- */
+// dealer index: 2..9 ->0..7, T->8, A->9. Codes: H hit, S stand, D dbl/hit, d dbl/stand, P split, R surr/hit, r surr/stand, Q surr/split
+function chart(){const {h17,das}=S.settings;
+  const hard={5:'HHHHHHHHHH',6:'HHHHHHHHHH',7:'HHHHHHHHHH',8:'HHHHHHHHHH',9:'HDDDDHHHHH',10:'DDDDDDDDHH',11:h17?'DDDDDDDDDD':'DDDDDDDDDH',12:'HHSSSHHHHH',13:'SSSSSHHHHH',14:'SSSSSHHHHH',15:h17?'SSSSSHHHRR':'SSSSSHHHRH',16:'SSSSSHHRRR',17:h17?'SSSSSSSSSr':'SSSSSSSSSS'};
+  const soft={2:'HHHDDHHHHH',3:'HHHDDHHHHH',4:'HHDDDHHHHH',5:'HHDDDHHHHH',6:'HDDDDHHHHH',7:h17?'dddddSSHHH':'SddddSSHHH',8:h17?'SSSSdSSSSS':'SSSSSSSSSS',9:'SSSSSSSSSS'};
+  const pair={2:das?'PPPPPPHHHH':'HHPPPPHHHH',3:das?'PPPPPPHHHH':'HHPPPPHHHH',4:das?'HHHPPHHHHH':'HHHHHHHHHH',5:'DDDDDDDDHH',6:das?'PPPPPHHHHH':'HPPPPHHHHH',7:'PPPPPPHHHH',8:h17?'PPPPPPPPPQ':'PPPPPPPPPP',9:'PPPPPSPPSS',10:'SSSSSSSSSS',11:'PPPPPPPPPP'};
+  return{hard,soft,pair}}
+const di=up=>up===11?9:up===10?8:up-2;
+function handInfo(cards){let t=0,a=0;for(const c of cards){t+=val(c.r);if(c.r===0)a++}while(t>21&&a){t-=10;a--}return{t,soft:a>0}}
+// returns {code, cell}
+function bsCode(cards,up){const ch=chart();const i=di(up);const{t,soft}=handInfo(cards);
+  if(cards.length===2&&val(cards[0].r)===val(cards[1].r)){const v=val(cards[0].r);return{code:ch.pair[v][i],cell:(v===11?'A,A':v+','+v)+' vs '+upName(up)}}
+  if(soft&&t<13)return{code:'H',cell:'Soft '+t+' vs '+upName(up)};
+  if(soft&&t<=20&&t>=13){return{code:ch.soft[t-11][i],cell:'Soft '+t+' (A,'+(t-11)+') vs '+upName(up)}}
+  if(soft&&t>=20)return{code:'S',cell:'Soft '+t+' vs '+upName(up)};
+  const tt=Math.max(5,Math.min(17,t));return{code:ch.hard[tt][i],cell:'Hard '+(t>=17?'17+':t<=8?'5-8':t)+' vs '+upName(up)}}
+const upName=u=>u===11?'A':u===10?'10':String(u);
+function resolve(code,o){// o: {dbl,split,surr}
+  const m={H:'hit',S:'stand',D:o.dbl?'double':'hit',d:o.dbl?'double':'stand',P:o.split?'split':'hit',R:o.surr?'surrender':'hit',r:o.surr?'surrender':'stand',Q:o.surr?'surrender':(o.split?'split':'hit')};
+  let a=m[code];if(code==='P'&&!o.split)a='hit';return a}
+const ACT={hit:'Hit',stand:'Stand',double:'Double',split:'Split',surrender:'Surrender',insure:'Take insurance',noins:'No insurance'};
+
+/* ---------- deviations (Hi-Lo, multi-deck) ---------- */
+const DEV=[
+ {k:'ins',lb:'Insurance',up:11,ins:1,idx:3,yes:'insure',no:'noins'},
+ {lb:'16 vs 10',t:16,up:10,idx:0,yes:'stand',no:'hit'},
+ {lb:'15 vs 10',t:15,up:10,idx:4,yes:'stand',no:'hit'},
+ {lb:'10,10 vs 5',pair:10,up:5,idx:5,yes:'split',no:'stand'},
+ {lb:'10,10 vs 6',pair:10,up:6,idx:4,yes:'split',no:'stand'},
+ {lb:'10 vs 10',t:10,up:10,idx:4,yes:'double',no:'hit'},
+ {lb:'12 vs 3',t:12,up:3,idx:2,yes:'stand',no:'hit'},
+ {lb:'12 vs 2',t:12,up:2,idx:3,yes:'stand',no:'hit'},
+ {lb:'11 vs A',t:11,up:11,idx:1,yes:'double',no:'hit',s17:1},
+ {lb:'9 vs 2',t:9,up:2,idx:1,yes:'double',no:'hit'},
+ {lb:'10 vs A',t:10,up:11,idx:4,yes:'double',no:'hit'},
+ {lb:'9 vs 7',t:9,up:7,idx:3,yes:'double',no:'hit'},
+ {lb:'16 vs 9',t:16,up:9,idx:5,yes:'stand',no:'hit'},
+ {lb:'13 vs 2',t:13,up:2,idx:-1,yes:'stand',no:'hit'},
+ {lb:'12 vs 4',t:12,up:4,idx:0,yes:'stand',no:'hit'},
+ {lb:'12 vs 5',t:12,up:5,idx:-2,yes:'stand',no:'hit'},
+ {lb:'12 vs 6',t:12,up:6,idx:-1,yes:'stand',no:'hit'},
+ {lb:'13 vs 3',t:13,up:3,idx:-2,yes:'stand',no:'hit'},
+ {lb:'Fab 4: 14 vs 10',t:14,up:10,idx:3,yes:'surrender',no:'hit',fab:1},
+ {lb:'Fab 4: 15 vs 10',t:15,up:10,idx:0,yes:'surrender',no:'hit',fab:1},
+ {lb:'Fab 4: 15 vs 9',t:15,up:9,idx:2,yes:'surrender',no:'hit',fab:1},
+ {lb:'Fab 4: 15 vs A',t:15,up:11,idx:1,yes:'surrender',no:'hit',fab:1}
+];
+function twoCards(t){const opts=[];for(let a=2;a<=10;a++){const b=t-a;if(b>=2&&b<=10&&a!==b&&a<=b)opts.push([a,b])}const p=pick(opts);return shuffle([cardOfVal(p[0]),cardOfVal(p[1])])}
+
+/* ---------- views ---------- */
+const TABS=[['count','Count','<path d="M5 4h10l4 4v12H5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 12h6M12 9v6" stroke="currentColor" stroke-width="2"/>'],['strat','Strategy','<path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2"/>'],['table','Table','<ellipse cx="12" cy="13" rx="9" ry="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2" fill="currentColor"/>'],['prog','Progress','<path d="M4 19l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2"/>'],['setup','Setup','<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="2"/>']];
+let view='count',sub={count:'flash',strat:'bs'};
+const main=$('main'),tabsEl=$('tabs');
+tabsEl.innerHTML=TABS.map(([id,l,ic])=>`<button data-v="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${l}</button>`).join('');
+tabsEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;render()};
+function updPill(){$('sysPill').textContent=sys().name+' \u00B7 '+S.settings.decks+'D \u00B7 '+(S.settings.h17?'H17':'S17')}
+function render(){gen++;keyHandler=null;document.querySelector('.ovl')?.remove();[...tabsEl.children].forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));updPill();({count:vCount,strat:vStrat,table:vTable,prog:vProg,setup:vSetup})[view]();scrollTo(0,0)}
+function segHTML(id,items,cur){return`<div class="seg" id="${id}">${items.map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===cur}">${l}</button>`).join('')}</div>`}
+
+/* ===== COUNT ===== */
+function vCount(){const m=sub.count;
+  main.innerHTML=`<div class="felt"><div class="wrap">${segHTML('cseg',[['flash','Flash count'],['deck','Deck countdown'],['tc','True count']],m)}</div><div class="stage wrap" id="st"></div></div><div class="panel wrap" id="cinfo"></div>`;
+  $('cseg').onclick=e=>{const b=e.target.closest('button');if(b){sub.count=b.dataset.k;render()}};
+  ({flash:flashIntro,deck:deckIntro,tc:tcIntro})[m]()}
+function tagRow(){const t=sys().t;return`<div class="tags">${['2','3','4','5','6','7','8','9','T','A'].map(k=>`<div>${k==='T'?'10':k}<b>${fmt(t[k])}</b></div>`).join('')}</div>`}
+function infoBox(html){$('cinfo').innerHTML=`<div class="box">${html}</div>`}
+// --- flash
+const LV=L=>({n:8+3*L,ms:Math.round(1100*Math.pow(0.9,L-1)),grp:L>=7?2:1});
+let flashStreak=0,flashMissRow=0;
+function flashIntro(){const st=$('st');const L=S.lv.flash;const p=LV(L);
+  st.innerHTML=`<h2>Level ${L}</h2><div class="hint">${p.n} cards, ${p.grp===2?'2 at a time, ':''}${(p.ms/1000).toFixed(2)} s each. Keep the running count, starting from 0.</div><div class="lvl" id="lvls">${Array.from({length:12},(_,i)=>i+1).map(i=>`<button data-l="${i}" aria-pressed="${i===L}" class="${i>S.lv.flashMax+1?'lock':''}" ${i>S.lv.flashMax+1?'disabled':''}>${i}</button>`).join('')}</div><button class="pri" id="go">Start</button><div class="hint">3 right in a row moves you up a level. 2 misses in a row moves you down.</div>`;
+  $('lvls').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S.lv.flash=+b.dataset.l;save(['profile']);flashIntro()};
+  $('go').onclick=flashRun;
+  infoBox(`<h3>${esc(sys().name)} card values</h3>${tagRow()}<p class="lbl">Change the system in Setup.</p>`)}
+async function flashRun(){const g=gen;const st=$('st');const L=S.lv.flash;const p=LV(L);const cards=shoe(1).concat(shoe(1)).slice(0,p.n);let rc=0;
+  st.innerHTML=`<div class="hint" id="fl">Get ready…</div><div class="cards" id="fc"></div>`;await sleep(700);if(g!==gen)return;
+  for(let i=0;i<cards.length;i+=p.grp){const grp=cards.slice(i,i+p.grp);grp.forEach(c=>rc+=tag(c));$('fc').innerHTML=grp.map(c=>cardHTML(c,'pop')).join('');$('fl').textContent=`${Math.min(i+p.grp,cards.length)} / ${cards.length}`;await sleep(p.ms*(p.grp===2?1.25:1));if(g!==gen)return}
+  $('fc').innerHTML='';
+  keypad(st,'Running count?',(ans,ms)=>{const ok=ans===rc;rec('flash',ok,ms,cards.length);
+    let msg='';if(ok){flashStreak++;flashMissRow=0;if(flashStreak>=3&&L<12){S.lv.flash=L+1;S.lv.flashMax=Math.max(S.lv.flashMax,L+1);flashStreak=0;msg=' Level up!'}}else{flashMissRow++;flashStreak=0;if(flashMissRow>=2&&L>1){S.lv.flash=L-1;flashMissRow=0;msg=' Back to level '+(L-1)+'.'}}
+    save(['profile']);keyHandler=null;
+    st.innerHTML=`<div class="big">${fmt(rc)}</div><div class="fb ${ok?'ok':'bad'}">${ok?'Correct.':'You said '+fmt(ans)+'.'}${msg}</div><div class="hint">Streak ${flashStreak}/3 \u00B7 answered in ${(ms/1000).toFixed(1)} s</div><div class="cards">${cards.map(c=>cardHTML(c,'sm')).join('')}</div><button class="pri" id="again">Next round</button>`;
+    $('again').onclick=flashRun;$('again').focus()})}
+// --- deck countdown
+function deckIntro(){const st=$('st');const best=S.deckBest;
+  st.innerHTML=`<h2>Deck countdown</h2><div class="hint">Count down one deck as fast as you can. 1 to 3 cards are secretly removed, so the end count tells you what is missing. Tap the card or press space for the next one.</div><div class="big">${best?(best/1000).toFixed(1)+' s':'\u2014'}</div><div class="lbl" style="color:inherit;opacity:.8">Your best correct time. Pros aim for under 25 s.</div><button class="pri" id="go">Start</button>`;
+  $('go').onclick=deckRun;infoBox(`<h3>${esc(sys().name)} card values</h3>${tagRow()}${sys().bal?'<p class="lbl">A full deck counts to 0 in a balanced system.</p>':'<p class="lbl">KO is unbalanced: a full deck counts to +4.</p>'}`)}
+function deckRun(){const g=gen;const st=$('st');const hide=1+rnd(3);const cards=shoe(1).slice(hide);let i=0,rc=0;const t0=performance.now();
+  st.innerHTML=`<div class="hint" id="dl">1 / ${cards.length}</div><div class="cards" id="dc" role="button" tabindex="0" aria-label="Next card" style="cursor:pointer"></div><button id="nx" class="pri" style="min-width:200px">Next</button>`;
+  const step=()=>{if(g!==gen)return;if(i>=cards.length){finish();return}const c=cards[i++];rc+=tag(c);$('dc').innerHTML=cardHTML(c);$('dl').textContent=i+' / '+cards.length};
+  const finish=()=>{const tm=performance.now()-t0;keyHandler=null;keypad(st,`Done in ${(tm/1000).toFixed(1)} s. Final running count?`,(ans,ms)=>{const ok=ans===rc;rec('deck',ok,tm,cards.length);let nb=false;if(ok&&(!S.deckBest||tm<S.deckBest)){S.deckBest=Math.round(tm);nb=true;save(['profile'])}keyHandler=null;
+    st.innerHTML=`<div class="big">${fmt(rc)}</div><div class="fb ${ok?'ok':'bad'}">${ok?'Correct in '+(tm/1000).toFixed(1)+' s.'+(nb?' New best!':''):'You said '+fmt(ans)+'.'}</div><div class="hint">${hide} card${hide>1?'s were':' was'} removed.</div><button class="pri" id="again">Again</button>`;$('again').onclick=deckRun})};
+  $('dc').onclick=step;$('nx').onclick=step;keyHandler=e=>{if(e.key===' '||e.key==='ArrowRight'){e.preventDefault();step()}};step()}
+// --- true count
+let tcShowNum=true;
+function trayHTML(total,played,showNum){return`<div class="tray"><small><span>Discard tray</span><span>${showNum?played+' of '+total+' decks played':total+'-deck shoe'}</span></small><div class="bar"><div class="fill" style="width:${played/total*100}%"></div><div class="ticks">${'<i></i>'.repeat(total)}</div></div></div>`}
+function tcIntro(){const st=$('st');
+  if(!sys().bal){st.innerHTML=`<h2>Not needed for KO</h2><div class="hint">KO is unbalanced: you bet from the running count against a key count, so there is no true count to convert. Pick Hi-Lo, Omega II or Zen in Setup to practise this.</div>`;infoBox('<p class="lbl">Flash count and Deck countdown work with KO.</p>');return}
+  const D=Math.max(2,S.settings.decks);const played=(1+rnd(D*2-2))/2;const rem=D-played;const target=rnd(13)-4;let rc=Math.round((target+Math.random())*rem);const ans=tcOf(rc,rem);
+  st.innerHTML=`<div class="hint">Running count</div><div class="big">${fmt(rc)}</div>${trayHTML(D,played,tcShowNum)}`;
+  const kp=document.createElement('div');kp.style.cssText='display:flex;flex-direction:column;align-items:center;gap:10px;width:100%';st.appendChild(kp);
+  keypad(kp,`True count? (${roundName[S.settings.round]})`,(a,ms)=>{const ok=a===ans;rec('tc',ok,ms);keyHandler=null;
+    kp.innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?'Correct':'Answer'}: ${fmt(rc)} / ${rem} decks left = ${(rc/rem).toFixed(2)} \u2192 ${fmt(ans)}</div><button class="pri" id="again">Next</button>`;$('again').onclick=tcIntro;$('again').focus()});
+  infoBox(`<h3>How it works</h3><p>True count = running count \u00F7 decks still to be played. Estimate the decks in the tray, subtract from the shoe size, then divide.</p><div class="row"><label class="row"><input type="checkbox" id="shn" ${tcShowNum?'checked':''} style="width:22px;height:22px"> Show decks played as a number</label></div>`);
+  $('shn').onchange=e=>{tcShowNum=e.target.checked;tcIntro()}}
+
+/* ===== STRATEGY ===== */
+function vStrat(){const m=sub.strat;
+  main.innerHTML=`<div class="felt"><div class="wrap">${segHTML('sseg',[['bs','Basic strategy'],['dev','Deviations (I18 + Fab 4)']],m)}</div><div class="stage wrap" id="st"></div></div><div class="panel wrap" id="cinfo"></div>`;
+  $('sseg').onclick=e=>{const b=e.target.closest('button');if(b){sub.strat=b.dataset.k;render()}};
+  (m==='bs'?bsQ:devQ)()}
+function genHand(){const r=Math.random();const up=pick([2,3,4,5,6,7,8,9,10,10,10,10,11]);let cards;
+  if(r<0.22){const v=pick([2,3,4,5,6,7,8,9,10,11]);cards=[cardOfVal(v),cardOfVal(v)]}
+  else if(r<0.45){cards=shuffle([cardOfVal(11),cardOfVal(2+rnd(8))])}
+  else{cards=twoCards(pick([5,6,7,8,9,10,11,12,12,13,14,15,16,16,17,18]))}
+  return{cards,up}}
+function actBtns(list,en){return`<div class="acts" id="acts">${list.map(a=>`<button data-a="${a}" ${en&&!en[a]?'disabled':''}>${ACT[a]}</button>`).join('')}</div>`}
+function bsQ(){const st=$('st');const{cards,up}=genHand();const{code,cell}=bsCode(cards,up);const o={dbl:true,split:val(cards[0].r)===val(cards[1].r),surr:S.settings.surr};const right=resolve(code,o);const t0=performance.now();const{t,soft}=handInfo(cards);
+  st.innerHTML=`<div class="hint">Dealer shows</div><div class="cards">${cardHTML(cardOfVal(up))}</div><div class="hint">You have ${soft?'soft ':''}${t}</div><div class="cards">${cards.map(c=>cardHTML(c)).join('')}</div>${actBtns(['hit','stand','double','split','surrender'],{hit:1,stand:1,double:1,split:o.split,surrender:o.surr})}<div class="fb" id="fb"></div>`;
+  const go=a=>{if(st.dataset.done)return;st.dataset.done=1;const ok=a===right;rec('bs',ok,performance.now()-t0);if(!ok){S.miss[cell]=(S.miss[cell]||0)+1;save(['profile'])}keyHandler=null;
+    $('fb').className='fb '+(ok?'ok':'bad');$('fb').textContent=(ok?'Correct: ':'Wrong. ')+cell+' \u2192 '+ACT[right];document.querySelector(`[data-a="${right}"]`).classList.add('on');
+    setTimeout(()=>{if(st.isConnected){delete st.dataset.done;bsQ()}},ok?700:2200)};
+  $('acts').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(b.dataset.a)};
+  keyHandler=e=>{const m={h:'hit',s:'stand',d:'double',p:'split',r:'surrender'}[e.key.toLowerCase()];if(m&&!document.querySelector(`[data-a="${m}"]`).disabled)go(m)};
+  infoBox(`<h3>Rules in use</h3><p>${S.settings.decks} decks, dealer ${S.settings.h17?'hits':'stands on'} soft 17, ${S.settings.das?'double after split':'no double after split'}, ${S.settings.surr?'late surrender':'no surrender'}. Change in Setup.</p><p class="lbl">Keys on a PC: H, S, D, P, R.</p>`)}
+let devFab=false;
+function devQ(){const st=$('st');
+  if(S.settings.sys!=='hilo'){st.innerHTML=`<h2>Hi-Lo indexes</h2><div class="hint">These index numbers are for Hi-Lo. Your system (${esc(sys().name)}) has its own indexes; once you know them from your book they can be added here.</div><button class="pri" id="usehl">Practise with Hi-Lo anyway</button>`;$('usehl').onclick=()=>{S.settings.sys='hilo';S.settings.updated=Date.now();save(['profile']);render()};infoBox('<p class="lbl">Basic strategy works with every system.</p>');return}
+  const pool=DEV.filter(d=>devFab?true:!d.fab).filter(d=>!(d.s17&&S.settings.h17));const d=pick(pool);const tc=d.idx+rnd(7)-3;const right=tc>=d.idx?d.yes:d.no;const t0=performance.now();
+  let cards,acts;if(d.ins){cards=twoCards(pick([12,13,14,15,16,17,18,19,20]));acts=['insure','noins']}else if(d.pair){cards=[cardOfVal(10),cardOfVal(10)];acts=['hit','stand','double','split','surrender']}else{cards=twoCards(d.t);acts=['hit','stand','double','split','surrender']}
+  st.innerHTML=`<div class="row" style="justify-content:center;gap:24px"><div><div class="hint">True count</div><div class="big">${fmt(tc)}</div></div><div><div class="hint">Dealer</div><div class="cards">${cardHTML(cardOfVal(d.up))}</div></div></div><div class="hint">${d.ins?'Dealer shows an ace. Insurance?':'You have '+handInfo(cards).t}</div><div class="cards">${cards.map(c=>cardHTML(c)).join('')}</div>${actBtns(acts,d.ins?null:{hit:1,stand:1,double:1,split:!!d.pair,surrender:!!d.fab})}<div class="fb" id="fb"></div>`;
+  const go=a=>{if(st.dataset.done)return;st.dataset.done=1;const ok=a===right;rec('dev',ok,performance.now()-t0);if(!ok){S.miss['Dev '+d.lb]=(S.miss['Dev '+d.lb]||0)+1;save(['profile'])}
+    $('fb').className='fb '+(ok?'ok':'bad');$('fb').textContent=(ok?'Correct. ':'Wrong. ')+`${d.lb}: ${ACT[d.yes]} at ${fmt(d.idx)} or higher, otherwise ${ACT[d.no]}.`;document.querySelector(`[data-a="${right}"]`)?.classList.add('on');
+    setTimeout(()=>{if(st.isConnected){delete st.dataset.done;devQ()}},ok?900:2600)};
+  $('acts').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(b.dataset.a)};keyHandler=null;
+  infoBox(`<h3>Index plays</h3><label class="row"><input type="checkbox" id="fab" ${devFab?'checked':''} style="width:22px;height:22px"> Include the Fab 4 surrenders</label><p class="lbl">Hi-Lo indexes for shoe games. Play the deviation when the true count is at or above the index. Surrender only counts in the Fab 4 spots here.${S.settings.h17?' 11 vs A is left out: with H17 you always double it.':''}</p><details><summary>Show all indexes</summary><div class="miss" style="margin-top:8px">${pool.map(x=>`<span>${esc(x.lb)}</span><b>${fmt(x.idx)}+ ${ACT[x.yes]}</b>`).join('')}</div></details>`);
+  $('fab').onchange=e=>{devFab=e.target.checked;devQ()}}
+
+/* ===== TABLE ===== */
+const TLV=[{n:'Rookie',bots:1,ms:900,chk:1,tc:false,d:'1 bot, slow deal, count check every round'},{n:'Regular',bots:3,ms:600,chk:.5,tc:true,d:'3 bots, count check about every 2nd round'},{n:'Pro',bots:5,ms:380,chk:.3,tc:true,d:'5 bots, faster, random checks'},{n:'Shark',bots:6,ms:230,chk:.2,tc:true,d:'Full table, fast deal, rare checks'}];
+let T=null,tLevel=0;
+function vTable(){main.innerHTML=`<div class="felt"><div class="stage wrap" id="st"></div></div><div class="panel wrap" id="cinfo"></div>`;tableIntro()}
+function tableIntro(){const st=$('st');
+  st.innerHTML=`<h2>Practice table</h2><div class="hint">Play your seat with basic strategy while the bots play theirs. Keep the count of every card you see; the dealer will ask for it between rounds.</div><div class="seg" id="tl" style="justify-content:center;flex-wrap:wrap">${TLV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===tLevel}">${l.n}</button>`).join('')}</div><div class="hint" id="tld">${TLV[tLevel].d}</div><button class="pri" id="go">Sit down</button>`;
+  $('tl').onclick=e=>{const b=e.target.closest('button');if(b){tLevel=+b.dataset.i;tableIntro()}};$('go').onclick=tableStart;
+  infoBox(`<h3>Table rules</h3><p>${S.settings.decks} decks, about 75% dealt before the shuffle, dealer ${S.settings.h17?'hits':'stands on'} soft 17${S.settings.surr?', late surrender':''}. Split once, one card on split aces. ${sys().bal?'True count uses decks left rounded to the nearest half deck.':'KO starts the running count at '+fmt(4-4*S.settings.decks)+'.'}</p>`)}
+function tableStart(){const L=TLV[tLevel];const n=S.settings.decks;T={L,shoe:shoe(n),n,cut:Math.max(Math.round(n*52*0.25),(L.bots+2)*5),rc:sys().bal?0:4-4*n,round:0,units:0,seats:[]};const me=Math.floor(L.bots/2);for(let i=0;i<=L.bots;i++)T.seats.push({me:i===me,name:i===me?'You':'Bot '+(i<me?i+1:i)});tableRound()}
+function draw(){if(!T.shoe.length)T.shoe=shoe(T.n);const c=T.shoe.pop();T.rc+=tag(c);return c}
+function decksLeft(){return Math.max(0.5,Math.round(T.shoe.length/26)/2)}
+function tRender(msg){const st=$('st');if(!st)return;const hd=T.dealer||[];const dt=hd.length&&!hd.some(c=>c.down)?handInfo(hd).t:'';
+  st.innerHTML=`<div class="table"><div class="row" style="justify-content:space-between;font-size:13px;opacity:.85"><span>${T.L.n} \u00B7 round ${T.round}</span><span>${T.units>=0?'+':''}${T.units} units</span></div><div class="dealer"><div class="hd">${hd.map(c=>cardHTML(c,'sm')).join('')}</div><div class="seat-tot" style="font-size:12px;font-weight:700">Dealer ${dt}</div></div><div class="fb" id="tmsg" style="text-align:center">${msg||''}</div><div id="tctl" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%"></div>${trayHTML(T.n,Math.round((T.n*52-T.shoe.length)/26)/2,false)}<div class="seats">${T.seats.map(s=>`<div class="seat ${s.me?'me':''}"><div class="nm">${s.name}</div>${(s.hands||[]).map((h,j)=>`<div class="hd" style="${s.me&&T.cur===j&&T.turn?'outline:2px solid #ffd36e;border-radius:6px':''}">${h.cards.map(c=>cardHTML(c,'sm')).join('')}</div><div class="tot">${h.cards.length?(handInfo(h.cards).soft&&handInfo(h.cards).t<21?'soft ':'')+handInfo(h.cards).t:''}${h.res?' \u00B7 '+h.res:''}</div>`).join('')}</div>`).join('')}</div></div>`}
+async function tableRound(){const g=gen;
+  if(T.shoe.length<=T.cut){await countCheck(true);if(g!==gen)return;T.shoe=shoe(T.n);T.rc=sys().bal?0:4-4*T.n;T.dealer=[];T.seats.forEach(s=>s.hands=[]);tRender('Shuffle. Count starts over'+(sys().bal?' at 0.':' at '+fmt(T.rc)+'.'));await sleep(1400);if(g!==gen)return}
+  else if(T.round>0&&Math.random()<T.L.chk){await countCheck(false);if(g!==gen)return}
+  T.round++;T.turn=false;T.dealer=[];T.seats.forEach(s=>s.hands=[{cards:[],bet:1}]);tRender();const ms=T.L.ms;
+  for(let k=0;k<2;k++){for(const s of T.seats){s.hands[0].cards.push(draw());tRender();await sleep(ms*.6);if(g!==gen)return}
+    if(k===0){T.dealer.push(draw())}else{const c=T.shoe.pop();c.down=true;T.dealer.push(c)}tRender();await sleep(ms*.6);if(g!==gen)return}
+  const up=val(T.dealer[0].r);const hole=T.dealer[1];
+  if(up>=10&&val(hole.r)+val(T.dealer[0].r)===21){reveal();tRender('Dealer has blackjack.');await sleep(ms);settle();tRender('Dealer has blackjack.');await nextBtn(g);return}
+  for(const s of T.seats){if(g!==gen)return;const h=s.hands[0];if(handInfo(h.cards).t===21){h.res='BJ';h.done=true;continue}
+    if(s.me){await playerTurn(s,up,g);if(g!==gen)return}else await botPlay(s,up,g)}
+  reveal();tRender();await sleep(ms);if(g!==gen)return;
+  const live=T.seats.some(s=>s.hands.some(h=>!h.bust&&!h.sur&&h.res!=='BJ'));
+  if(live){while(true){const{t,soft}=handInfo(T.dealer);if(t<17||(t===17&&soft&&S.settings.h17)){T.dealer.push(draw());tRender();await sleep(ms);if(g!==gen)return}else break}}
+  settle();tRender();await nextBtn(g)}
+function reveal(){const h=T.dealer[1];if(h&&h.down){delete h.down;T.rc+=tag(h)}}
+function settle(){const{t:dt}=handInfo(T.dealer);const dbj=T.dealer.length===2&&dt===21;
+  for(const s of T.seats)for(const h of s.hands){let u=0;const{t}=handInfo(h.cards);
+    if(h.sur){u=-.5;h.res='surrender'}else if(h.res==='BJ'){u=dbj?0:1.5;h.res=dbj?'push':'blackjack'}else if(dbj){u=-h.bet;h.res='lose'}else if(h.bust){u=-h.bet;h.res='bust'}else if(dt>21||t>dt){u=h.bet;h.res='win'}else if(t===dt){h.res='push'}else{u=-h.bet;h.res='lose'}
+    if(s.me)T.units+=u}}
+function nextBtn(g){return new Promise(r=>{const c=$('tctl');if(!c||g!==gen)return;c.innerHTML=`<button class="pri" id="nr">Next round</button><button id="lv">Leave table</button>`;$('nr').onclick=()=>{r();tableRound()};$('lv').onclick=()=>{T=null;tableIntro()};$('nr').focus({preventScroll:true})})}
+async function botPlay(s,up,g){const h=s.hands[0];
+  while(true){const{t}=handInfo(h.cards);if(t>21){h.bust=true;break}if(t===21)break;
+    const isPair=h.cards.length===2&&val(h.cards[0].r)===val(h.cards[1].r);
+    const a=resolve(isPair?bsHard(h.cards,up):bsCode(h.cards,up).code,{dbl:h.cards.length===2,split:false,surr:false});
+    if(a==='stand')break;h.cards.push(draw());tRender();await sleep(T.L.ms);if(g!==gen)return;if(a==='double'){if(handInfo(h.cards).t>21)h.bust=true;h.bet=2;break}}}
+function bsHard(cards,up){// a pair the bot won't split: play as total
+  const{t,soft}=handInfo(cards);const ch=chart();const i=di(up);if(soft){if(t>=20)return'S';if(t<13)return'H';return ch.soft[t-11][i]}return ch.hard[Math.max(5,Math.min(17,t))][i]}
+function playerTurn(s,up,g){return new Promise(res=>{T.turn=true;T.cur=0;
+  const step=()=>{if(g!==gen)return;const h=s.hands[T.cur];if(!h){T.turn=false;tRender();res();return}
+    const{t}=handInfo(h.cards);if(t>21){h.bust=true;T.cur++;step();return}if(t===21||h.done){T.cur++;step();return}
+    tRender(s.hands.length>1?'Hand '+(T.cur+1):'Your move');
+    const two=h.cards.length===2;const canSplit=two&&s.hands.length===1&&val(h.cards[0].r)===val(h.cards[1].r);const canSurr=two&&s.hands.length===1&&S.settings.surr;const canDbl=two&&(s.hands.length===1||S.settings.das);
+    const ctl=$('tctl');ctl.innerHTML=actBtns(['hit','stand','double','split','surrender'],{hit:1,stand:1,double:canDbl,split:canSplit,surrender:canSurr});
+    const{code,cell}=bsCode(h.cards,up);const right=resolve(code,{dbl:canDbl,split:canSplit,surr:canSurr});const t0=performance.now();
+    const go=async a=>{keyHandler=null;ctl.innerHTML='';const ok=a===right;rec('tblp',ok,performance.now()-t0);if(!ok){S.miss[cell]=(S.miss[cell]||0)+1;save(['profile'])}
+      const note=ok?'':`Basic strategy: ${cell} \u2192 ${ACT[right]}`;
+      if(a==='stand'){h.done=true;T.cur++}
+      else if(a==='surrender'){h.sur=true;h.done=true;T.cur++}
+      else if(a==='hit'){h.cards.push(draw())}
+      else if(a==='double'){h.bet=2;h.cards.push(draw());h.done=true;T.cur++}
+      else if(a==='split'){const aces=h.cards[0].r===0;const h2={cards:[h.cards.pop()],bet:1};h.cards.push(draw());h2.cards.push(draw());s.hands.push(h2);if(aces){h.done=true;h2.done=true}}
+      if(note){tRender();$('tmsg').className='fb bad';$('tmsg').textContent=note;await sleep(1800);if(g!==gen)return}else{await sleep(250);if(g!==gen)return}
+      step()};
+    ctl.querySelector('#acts').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(b.dataset.a)};
+    keyHandler=e=>{const m={h:'hit',s:'stand',d:'double',p:'split',r:'surrender'}[e.key.toLowerCase()];const b=m&&ctl.querySelector(`[data-a="${m}"]`);if(b&&!b.disabled)go(m)}};
+  step()})}
+function countCheck(end){return new Promise(res=>{const ov=document.createElement('div');ov.className='ovl';ov.innerHTML='<div class="in" id="ovin"></div>';document.body.appendChild(ov);const inn=ov.querySelector('#ovin');
+  const rc=T.rc;const dl=decksLeft();const askTc=T.L.tc&&sys().bal;
+  const done=()=>{ov.remove();keyHandler=null;res()};
+  keypad(inn,(end?'End of shoe. ':'')+'Running count?',(a,ms)=>{const ok=a===rc;rec('tblc',ok,ms);
+    const after=()=>{inn.innerHTML+=`<button class="pri" id="cc">Continue</button>`;$('cc').onclick=done;$('cc').focus()};
+    if(!askTc){inn.innerHTML=`<div class="big">${fmt(rc)}</div><div class="fb ${ok?'ok':'bad'}">${ok?'Correct.':'You said '+fmt(a)+'.'}</div>`;after();return}
+    inn.innerHTML=`<div class="fb ${ok?'ok':'bad'}">Running count ${fmt(rc)}${ok?' \u2713':' (you said '+fmt(a)+')'}</div>${trayHTML(T.n,T.n-dl,false)}`;
+    const k2=document.createElement('div');k2.style.cssText='display:flex;flex-direction:column;align-items:center;gap:10px;width:100%';inn.appendChild(k2);
+    const tc=tcOf(rc,dl);const alt=tcOf(rc,Math.max(1,Math.round(dl)));
+    keypad(k2,`True count? (${roundName[S.settings.round]})`,(b,ms2)=>{const ok2=b===tc||b===alt;rec('tblc',ok2,ms2);
+      k2.innerHTML=`<div class="fb ${ok2?'ok':'bad'}">${ok2?'Correct':'Answer'}: ${fmt(rc)} / ${dl} decks \u2248 ${fmt(tc)}</div>`;after()})})})}
+
+/* ===== PROGRESS ===== */
+function agg(keys,modes){const o={n:0,ok:0,ms:0};for(const k of keys){const d=S.days[k];if(!d)continue;for(const m of modes){const x=d[m];if(x){o.n+=x.n;o.ok+=x.ok;o.ms+=x.ms}}}return o}
+function lastDays(n){const a=[];const d=new Date();for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i);a.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))}return a}
+const pct=o=>o.n?Math.round(o.ok/o.n*100):null;
+function vProg(){const all=Object.keys(S.days).sort();const l7=lastDays(7);
+  let streak=0;{const ds=lastDays(400).reverse();let i=S.days[ds[0]]?0:1;for(;i<ds.length&&S.days[ds[i]];i++)streak++}
+  const cards=all.reduce((s,k)=>s+(S.days[k].cards||0),0);
+  const cnt=['flash','deck','tc','tblc'],str=['bs','dev','tblp'];
+  const c7=pct(agg(l7,cnt)),s7=pct(agg(l7,str));
+  const rows=Object.keys(MODES).map(m=>{const a=agg(all,[m]),w=agg(l7,[m]);if(!a.n)return'';const p=pct(a);return`<div class="mrow"><span>${MODES[m]}<br><span class="lbl">${a.n} tries \u00B7 ${(a.ms/a.n/1000).toFixed(1)} s avg</span></span><div class="meter" title="${p}%"><i style="width:${p}%"></i></div><b>${p}%${w.n?`<br><span class="lbl">7d ${pct(w)}%</span>`:''}</b></div>`}).join('');
+  const miss=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  main.innerHTML=`<div class="panel wrap"><h2 style="font-size:32px">${all.length?`${c7??'\u2014'}${c7!=null?'%':''} count accuracy this week`:'No practice yet'}</h2>
+  <div class="kpis"><div class="kpi"><b>${streak}</b><span>day streak</span></div><div class="kpi"><b>${cards.toLocaleString('en')}</b><span>cards counted</span></div><div class="kpi"><b>${S.lv.flash}</b><span>flash level (best ${S.lv.flashMax})</span></div><div class="kpi"><b>${S.deckBest?(S.deckBest/1000).toFixed(1)+'s':'\u2014'}</b><span>deck countdown best</span></div><div class="kpi"><b>${s7!=null?s7+'%':'\u2014'}</b><span>strategy, last 7 days</span></div></div>
+  <div class="box chart"><h3>Accuracy per day, last 30 days</h3><div class="legend"><span><i style="background:var(--chip)"></i>Counting</span><span><i style="background:var(--ok)"></i>Strategy</span></div><svg id="ch" role="img" aria-label="Daily accuracy chart"></svg></div>
+  <div class="box"><h3>By drill</h3>${rows||'<p class="lbl">Finish a drill and it shows up here.</p>'}</div>
+  <div class="box"><h3>Most missed spots</h3>${miss.length?`<div class="miss">${miss.map(([k,v])=>`<span>${esc(k)}</span><b>${v}\u00D7</b>`).join('')}</div>`:'<p class="lbl">Nothing missed yet.</p>'}</div>
+  <div class="box"><h3>Backup</h3><p class="lbl">${db?'Progress is synced to your Claude account, so it follows you between phone and PC.':'Progress is saved in this browser. Copy a backup to move it to another device.'}</p><div class="row"><button id="cp">Copy backup</button><button id="im">Import backup</button><button id="rs">Reset all</button></div><div id="bk"></div></div></div>`;
+  drawChart();
+  $('cp').onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);$('bk').innerHTML='<p class="lbl">Copied.</p>'}catch(e){$('bk').innerHTML='<p class="lbl">Copy this text:</p><textarea readonly id="bkt"></textarea>';$('bkt').value=t;$('bkt').select()}};
+  $('im').onclick=()=>{$('bk').innerHTML='<textarea id="bkt" placeholder="Paste a backup here"></textarea><button class="pri" id="imgo">Import</button>';$('imgo').onclick=()=>{try{const o=JSON.parse($('bkt').value);if(!o.days)throw 0;for(const k in o.days)S.days[k]=S.days[k]?mergeDay(S.days[k],o.days[k]):o.days[k];S.lv.flash=Math.max(S.lv.flash,o.lv?.flash||1);S.lv.flashMax=Math.max(S.lv.flashMax,o.lv?.flashMax||1);if(o.deckBest&&(!S.deckBest||o.deckBest<S.deckBest))S.deckBest=o.deckBest;for(const k in o.miss||{})S.miss[k]=Math.max(S.miss[k]||0,o.miss[k]);save(['profile',...Object.keys(o.days).map(k=>'d-'+k)]);render()}catch(e){$('bk').insertAdjacentHTML('beforeend','<p class="lbl">That is not a valid backup.</p>')}}};
+  $('rs').onclick=()=>{$('bk').innerHTML='<p>Erase all progress on this device'+(db?' and in your account':'')+'?</p><div class="row"><button class="pri" id="rsy">Yes, erase</button><button id="rsn">Cancel</button></div>';$('rsn').onclick=()=>$('bk').innerHTML='';$('rsy').onclick=()=>{const ids=['profile',...Object.keys(S.days).map(k=>'d-'+k)];const st=S.settings;S=defS();S.settings=st;if(db)ids.forEach(id=>{if(id!=='profile')db.doc('data/users/'+uid+'/'+id).delete().catch(()=>{})});save(['profile']);render()}}}
+function drawChart(){const svg=$('ch');if(!svg)return;const days=lastDays(30);const draw=()=>{const W=svg.clientWidth||600,H=200,p={l:34,r:8,t:10,b:22};
+  const x=i=>p.l+(W-p.l-p.r)*i/(days.length-1),y=v=>p.t+(H-p.t-p.b)*(1-v/100);
+  const line=(modes,col)=>{const pts=days.map((k,i)=>{const o=agg([k],modes);return o.n?[x(i),y(o.ok/o.n*100)]:null});let d='';let pen=false;pts.forEach(q=>{if(!q){pen=false;return}d+=(pen?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);pen=true});return`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`+pts.filter(Boolean).map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="${col}"/>`).join('')};
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=[0,50,100].map(v=>`<line x1="${p.l}" x2="${W-p.r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".15"/><text x="${p.l-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${v}%</text>`).join('')+[0,15,29].map(i=>`<text x="${x(i)}" y="${H-6}" font-size="11" text-anchor="${i===0?'start':i===29?'end':'middle'}" fill="currentColor" opacity=".6">${days[i].slice(5)}</text>`).join('')+line(['flash','deck','tc','tblc'],'var(--chip)')+line(['bs','dev','tblp'],'var(--ok)')};
+  draw();const chartRO=new ResizeObserver(draw);chartRO.observe(svg)}
+
+/* ===== SETUP ===== */
+function vSetup(){const s=S.settings;
+  const opt=(id,items,cur)=>`<select id="${id}">${items.map(([v,l])=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`).join('')}</select>`;
+  main.innerHTML=`<div class="panel wrap"><h2 style="font-size:32px">Setup</h2>
+  <div class="box"><h3>Counting system</h3><div class="row">${opt('sys',Object.entries(SYS).map(([k,v])=>[k,v.name+(v.bal?'':' (unbalanced)')]),s.sys)}</div><div style="margin-top:10px">${tagRow()}</div></div>
+  <div class="box"><h3>Game rules</h3><div class="row" style="gap:14px"><label><span class="lbl">Decks</span><br>${opt('decks',[[1,'1'],[2,'2'],[6,'6'],[8,'8']],s.decks)}</label><label><span class="lbl">Dealer soft 17</span><br>${opt('h17',[['false','Stands (S17)'],['true','Hits (H17)']],s.h17)}</label><label><span class="lbl">Double after split</span><br>${opt('das',[['true','Allowed'],['false','Not allowed']],s.das)}</label><label><span class="lbl">Surrender</span><br>${opt('surr',[['true','Late surrender'],['false','None']],s.surr)}</label><label><span class="lbl">True count rounding</span><br>${opt('round',[['floor','Round down (floor)'],['trunc','Truncate toward 0'],['round','Round to nearest']],s.round)}</label></div><p class="lbl">Basic strategy charts are the standard multi-deck charts. Match these to your casino and your book.</p></div>
+  <div class="box"><h3>About saving</h3><p class="lbl">${db?'Signed in: progress syncs to your Claude account.':'Progress is stored in this browser on this device.'}</p></div></div>`;
+  main.querySelectorAll('select').forEach(el=>el.onchange=()=>{const v=el.value;s[el.id]=el.id==='decks'?+v:(v==='true'?true:v==='false'?false:v);s.updated=Date.now();save(['profile']);render()})}
+
+render();
+if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
